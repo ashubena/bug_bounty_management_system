@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Environments
+venv/
+venv314/
+.venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Docker volume data
+oracle-data/
+
+# Coursework artifacts — not for the repo
+VIVA_GUIDE.md
+VIVA_GUIDE.pdf
+*.docx
