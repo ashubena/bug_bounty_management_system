@@ -1,0 +1,197 @@
+// Enhanced Entity-Relationship Diagram (EERD) — Bug Bounty Program Management System
+// Notation: Elmasri & Navathe (textbook standard)
+//   - Rectangle           = entity
+//   - Diamond             = relationship
+//   - Ellipse             = attribute
+//   - <U>underlined</U>   = primary key
+//   - Double ellipse      = multi-valued attribute  (none here)
+//   - Dashed ellipse      = derived attribute
+//   - Triangle (ISA)      = specialization / generalization
+//   - Circle "d"          = disjoint constraint   ("o" = overlapping)
+//   - Double line to ISA  = total participation   (single = partial)
+//   - (min, max) on edges = participation cardinality
+
+graph EERD {
+    graph [
+        rankdir=LR,
+        splines=true,
+        overlap=false,
+        nodesep=0.45,
+        ranksep=0.8,
+        bgcolor="white",
+        fontname="Helvetica",
+        label="Bug Bounty Program Management System — EERD (Chen + Elmasri/Navathe)",
+        labelloc="t",
+        fontsize=20
+    ];
+    node [fontname="Helvetica", fontsize=11];
+    edge [fontname="Helvetica", fontsize=10, color="#333333"];
+
+    // ============================================================
+    // ENTITIES
+    // ============================================================
+    node [shape=box, style="filled,bold", fillcolor="#cfe2ff", color="#1e3a8a", penwidth=2, fontsize=13];
+    Users        [label="USERS"];
+    Companies    [label="COMPANIES"];
+    Hackers      [label="HACKERS"];
+    Programs     [label="PROGRAMS"];
+    Submissions  [label="SUBMISSIONS"];
+    Rewards      [label="REWARDS"];
+
+    // ============================================================
+    // SPECIALIZATION (ISA triangle + disjoint constraint)
+    // ============================================================
+    node [shape=triangle, style=filled, fillcolor="#fef3c7", color="#92400e", penwidth=1.5, fontsize=11, height=0.6, width=0.9];
+    ISA [label="ISA"];
+
+    node [shape=circle, style=filled, fillcolor="#ffffff", color="#92400e", penwidth=1.5, fontsize=12, fixedsize=true, width=0.35, height=0.35];
+    Dcircle [label="d"];      // d = DISJOINT (a User is exactly one subclass — or none)
+
+    // ============================================================
+    // RELATIONSHIPS (diamonds)
+    // ============================================================
+    node [shape=diamond, style=filled, fillcolor="#fde2e4", color="#9d174d", penwidth=1.5, fontsize=11, fixedsize=false];
+    Creates  [label="CREATES"];
+    Receives [label="RECEIVES"];
+    Files    [label="FILES"];
+    Pays     [label="PAYS\nOUT"];
+
+    // ============================================================
+    // ATTRIBUTES  (PK = underlined, FK = italic+dashed, Derived = dashed)
+    // ============================================================
+    node [shape=ellipse, style=filled, fillcolor="#fff8dc", color="#92400e", penwidth=1, fontsize=10];
+
+    // ---- USERS attributes (superclass attributes)
+    u_pk    [label=<<U>user_id</U>>];
+    u_name  [label="name"];
+    u_email [label="email", peripheries=2];        // double-ellipse here = unique key (not multi-valued)
+    u_pass  [label="password"];
+    u_role  [label="role"];
+
+    // ---- COMPANIES specific attributes (subclass attributes — only stored if subclass)
+    c_pk    [label=<<U>company_id</U>>];
+    c_name  [label="company_name"];
+    c_ind   [label="industry"];
+    c_ce    [label="contact_email"];
+
+    // ---- HACKERS specific attributes (subclass attributes)
+    h_pk    [label=<<U>hacker_id</U>>];
+    h_rep   [label="reputation_points", style="filled,dashed"];   // DERIVED: 50 × |Approved submissions| + base
+
+    // ---- PROGRAMS attributes
+    p_pk    [label=<<U>program_id</U>>];
+    p_title [label="title"];
+    p_desc  [label="description"];
+    p_rr    [label="reward_range"];
+    p_sd    [label="start_date"];
+    p_ed    [label="end_date"];
+
+    // ---- SUBMISSIONS attributes
+    s_pk    [label=<<U>submission_id</U>>];
+    s_vtype [label="vulnerability_type"];
+    s_sev   [label="severity"];
+    s_desc  [label="description"];
+    s_date  [label="submission_date"];
+    s_stat  [label="status"];
+
+    // ---- REWARDS attributes
+    r_pk    [label=<<U>reward_id</U>>];
+    r_amt   [label="amount"];
+    r_ps    [label="payment_status"];
+    r_pd    [label="payment_date"];
+
+    // ============================================================
+    // ATTRIBUTE EDGES
+    // ============================================================
+    Users -- {u_pk u_name u_email u_pass u_role};
+    Companies -- {c_pk c_name c_ind c_ce};
+    Hackers -- {h_pk h_rep};
+    Programs -- {p_pk p_title p_desc p_rr p_sd p_ed};
+    Submissions -- {s_pk s_vtype s_sev s_desc s_date s_stat};
+    Rewards -- {r_pk r_amt r_ps r_pd};
+
+    // ============================================================
+    // SPECIALIZATION EDGES
+    //   USERS --- (single line, PARTIAL: Admins are users not in either subclass)
+    //   ISA triangle --- d circle --- COMPANIES, HACKERS
+    // ============================================================
+    edge [color="#92400e", penwidth=1.5];
+    Users   -- ISA      [label="", penwidth=1.5];           // single line = PARTIAL participation
+    ISA     -- Dcircle  [label=""];
+    Dcircle -- Companies [label=""];
+    Dcircle -- Hackers   [label=""];
+
+    // ============================================================
+    // RELATIONSHIP EDGES with (min, max) participation cardinality
+    //   Reads "every X participates in [min..max] instances of relationship"
+    // ============================================================
+    edge [color="#1e3a8a", penwidth=1.4];
+
+    // Companies (1,1) — CREATES — (0,N) Programs
+    //   Every program is created by exactly 1 company (total).
+    //   Every company creates 0 or more programs (partial).
+    Companies -- Creates   [label="(0,N)"];
+    Creates   -- Programs  [label="(1,1)", penwidth=2.2];   // double-weight = TOTAL participation
+
+    // Programs (1,1) — RECEIVES — (0,N) Submissions
+    Programs   -- Receives   [label="(0,N)"];
+    Receives   -- Submissions [label="(1,1)", penwidth=2.2];
+
+    // Hackers (1,1) — FILES — (0,N) Submissions
+    Hackers   -- Files       [label="(0,N)"];
+    Files     -- Submissions [label="(1,1)", penwidth=2.2];
+
+    // Submissions (1,1) — PAYS OUT — (0,1) Rewards
+    //   A submission may have 0 or 1 reward (partial); every reward refers to exactly 1 submission (total).
+    Submissions -- Pays     [label="(0,1)"];
+    Pays        -- Rewards  [label="(1,1)", penwidth=2.2];
+
+    // ============================================================
+    // LEGEND
+    // ============================================================
+    subgraph cluster_legend {
+        label="Legend (Elmasri/Navathe EERD notation)";
+        fontsize=12;
+        style="rounded,dashed";
+        color="#666666";
+        bgcolor="#f8fafc";
+
+        node [fontsize=9];
+        L_entity [shape=box,      style="filled,bold", fillcolor="#cfe2ff", color="#1e3a8a", label="Entity"];
+        L_rel    [shape=diamond,  style=filled,        fillcolor="#fde2e4", color="#9d174d", label="Relationship"];
+        L_attr   [shape=ellipse,  style=filled,        fillcolor="#fff8dc", color="#92400e", label="Attribute"];
+        L_pk     [shape=ellipse,  style=filled,        fillcolor="#fff8dc", color="#92400e", label=<<U>Primary Key</U>>];
+        L_uk     [shape=ellipse,  style=filled,        fillcolor="#fff8dc", color="#92400e", label="Unique (Key)", peripheries=2];
+        L_der    [shape=ellipse,  style="filled,dashed", fillcolor="#fff8dc", color="#92400e", label="Derived attribute"];
+        L_isa    [shape=triangle, style=filled,        fillcolor="#fef3c7", color="#92400e", label="ISA",            height=0.5, width=0.8];
+        L_d      [shape=circle,   style=filled,        fillcolor="#ffffff", color="#92400e", label="d", fixedsize=true, width=0.35, height=0.35];
+
+        // invisible chain so legend stays in order
+        L_entity -- L_rel  [style=invis];
+        L_rel    -- L_attr [style=invis];
+        L_attr   -- L_pk   [style=invis];
+        L_pk     -- L_uk   [style=invis];
+        L_uk     -- L_der  [style=invis];
+        L_der    -- L_isa  [style=invis];
+        L_isa    -- L_d    [style=invis];
+    }
+
+    // ============================================================
+    // NOTES (rendered as a separate cluster of plain-text nodes)
+    // ============================================================
+    subgraph cluster_notes {
+        label="Reading the constraints";
+        fontsize=12;
+        style="rounded,dashed";
+        color="#666666";
+        bgcolor="#f8fafc";
+        node [shape=plaintext, fontsize=9];
+        N1 [label="USERS --(single)-- ISA --(d)--> {COMPANIES, HACKERS}"];
+        N2 [label="• d  = DISJOINT  (a User is at most one subclass)"];
+        N3 [label="• single line = PARTIAL  (Admin users are in neither subclass)"];
+        N4 [label="(min,max) on edges = participation cardinality"];
+        N5 [label="Bold/thicker edge = TOTAL participation (must participate)"];
+        N6 [label="Dashed ellipse  = derived attribute (computed, not stored)"];
+        N1 -- N2 -- N3 -- N4 -- N5 -- N6 [style=invis];
+    }
+}

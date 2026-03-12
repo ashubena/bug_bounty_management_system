@@ -1,0 +1,22 @@
+version: "3.9"
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    container_name: oracle-db
+    ports:
+      - "1521:1521"
+      - "5500:5500"
+    environment:
+      ORACLE_PASSWORD: bugbounty
+      ORACLE_PDB: orclpdb1
+      ORACLE_CHARACTERSET: AL32UTF8
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "echo 'SELECT 1 FROM dual;' | sqlplus -s system/$ORACLE_PASSWORD@//localhost:1521/$ORACLE_PDB | grep -q 1"]
+      interval: 30s
+      timeout: 30s
+      retries: 10
+
+volumes:
+  oracle-data:

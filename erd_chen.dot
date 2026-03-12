@@ -1,0 +1,156 @@
+// Chen-notation ERD for Bug Bounty Program Management System
+// Render with:  dot -Tsvg erd_chen.dot -o erd_chen.svg
+// Or paste into https://edotor.net or https://dreampuf.github.io/GraphvizOnline
+
+graph ERD {
+    graph [
+        rankdir=LR,
+        splines=true,
+        overlap=false,
+        nodesep=0.4,
+        ranksep=0.7,
+        bgcolor="white",
+        fontname="Helvetica",
+        label="Bug Bounty Program Management System — Chen ERD",
+        labelloc="t",
+        fontsize=20
+    ];
+    node [fontname="Helvetica", fontsize=11];
+    edge [fontname="Helvetica", fontsize=10, color="#333333"];
+
+    // ============================================================
+    // ENTITIES  (rectangles)
+    // ============================================================
+    node [shape=box, style="filled,bold", fillcolor="#cfe2ff", color="#1e3a8a", penwidth=2, fontsize=13];
+    Users        [label="USERS"];
+    Companies    [label="COMPANIES"];
+    Hackers      [label="HACKERS"];
+    Programs     [label="PROGRAMS"];
+    Submissions  [label="SUBMISSIONS"];
+    Rewards      [label="REWARDS"];
+
+    // ============================================================
+    // RELATIONSHIPS  (diamonds)
+    // ============================================================
+    node [shape=diamond, style=filled, fillcolor="#fde2e4", color="#9d174d", penwidth=1.5, fontsize=11];
+    IsA_Company  [label="IS-A"];
+    IsA_Hacker   [label="IS-A"];
+    Creates      [label="CREATES"];
+    Receives     [label="RECEIVES"];
+    Files        [label="FILES"];
+    Pays         [label="PAYS\nOUT"];
+
+    // ============================================================
+    // ATTRIBUTES  (ellipses; PK = underlined, FK = italic+dashed)
+    // ============================================================
+    node [shape=ellipse, style=filled, fillcolor="#fff8dc", color="#92400e", penwidth=1, fontsize=10];
+
+    // ---- USERS attributes
+    u_pk    [label=<<U>user_id</U>>];
+    u_name  [label="name"];
+    u_email [label=<email>, peripheries=2];          // double-oval = unique key (besides PK)
+    u_pass  [label="password"];
+    u_role  [label="role"];
+
+    // ---- COMPANIES attributes
+    c_pk    [label=<<U>company_id</U>>];
+    c_fk    [label=<<I>user_id (FK)</I>>, style="filled,dashed", fillcolor="#fff8dc"];
+    c_name  [label="company_name"];
+    c_ind   [label="industry"];
+    c_ce    [label="contact_email"];
+
+    // ---- HACKERS attributes
+    h_pk    [label=<<U>hacker_id</U>>];
+    h_fk    [label=<<I>user_id (FK)</I>>, style="filled,dashed", fillcolor="#fff8dc"];
+    h_rep   [label="reputation_points"];
+
+    // ---- PROGRAMS attributes
+    p_pk    [label=<<U>program_id</U>>];
+    p_fk    [label=<<I>company_id (FK)</I>>, style="filled,dashed", fillcolor="#fff8dc"];
+    p_title [label="title"];
+    p_desc  [label="description"];
+    p_rr    [label="reward_range"];
+    p_sd    [label="start_date"];
+    p_ed    [label="end_date"];
+
+    // ---- SUBMISSIONS attributes
+    s_pk    [label=<<U>submission_id</U>>];
+    s_fk1   [label=<<I>program_id (FK)</I>>, style="filled,dashed", fillcolor="#fff8dc"];
+    s_fk2   [label=<<I>hacker_id (FK)</I>>, style="filled,dashed", fillcolor="#fff8dc"];
+    s_vtype [label="vulnerability_type"];
+    s_sev   [label="severity"];
+    s_desc  [label="description"];
+    s_date  [label="submission_date"];
+    s_stat  [label="status"];
+
+    // ---- REWARDS attributes
+    r_pk    [label=<<U>reward_id</U>>];
+    r_fk    [label=<<I>submission_id (FK)</I>>, style="filled,dashed", fillcolor="#fff8dc"];
+    r_amt   [label="amount"];
+    r_ps    [label="payment_status"];
+    r_pd    [label="payment_date"];
+
+    // ============================================================
+    // ATTRIBUTE EDGES  (entity --- attribute)
+    // ============================================================
+    Users -- {u_pk u_name u_email u_pass u_role};
+    Companies -- {c_pk c_fk c_name c_ind c_ce};
+    Hackers -- {h_pk h_fk h_rep};
+    Programs -- {p_pk p_fk p_title p_desc p_rr p_sd p_ed};
+    Submissions -- {s_pk s_fk1 s_fk2 s_vtype s_sev s_desc s_date s_stat};
+    Rewards -- {r_pk r_fk r_amt r_ps r_pd};
+
+    // ============================================================
+    // RELATIONSHIP EDGES with cardinality labels
+    // ============================================================
+    edge [color="#1e3a8a", penwidth=1.4];
+
+    // Users 1—1 Companies (specialization)
+    Users      -- IsA_Company [label="1", headlabel="", taillabel=""];
+    IsA_Company -- Companies  [label="1"];
+
+    // Users 1—1 Hackers (specialization)
+    Users     -- IsA_Hacker  [label="1"];
+    IsA_Hacker -- Hackers    [label="1"];
+
+    // Companies 1—N Programs
+    Companies -- Creates     [label="1"];
+    Creates   -- Programs    [label="N"];
+
+    // Programs 1—N Submissions
+    Programs   -- Receives   [label="1"];
+    Receives   -- Submissions [label="N"];
+
+    // Hackers 1—N Submissions
+    Hackers   -- Files       [label="1"];
+    Files     -- Submissions [label="N"];
+
+    // Submissions 1—1 Rewards
+    Submissions -- Pays      [label="1"];
+    Pays        -- Rewards   [label="1"];
+
+    // ============================================================
+    // LEGEND
+    // ============================================================
+    subgraph cluster_legend {
+        label="Legend";
+        fontsize=12;
+        style="rounded,dashed";
+        color="#666666";
+        bgcolor="#f8fafc";
+
+        node [fontsize=9];
+        L_entity [shape=box,      style="filled,bold", fillcolor="#cfe2ff", color="#1e3a8a", label="Entity"];
+        L_rel    [shape=diamond,  style=filled,        fillcolor="#fde2e4", color="#9d174d", label="Relationship"];
+        L_attr   [shape=ellipse,  style=filled,        fillcolor="#fff8dc", color="#92400e", label="Attribute"];
+        L_pk     [shape=ellipse,  style=filled,        fillcolor="#fff8dc", color="#92400e", label=<<U>Primary Key</U>>];
+        L_uk     [shape=ellipse,  style=filled,        fillcolor="#fff8dc", color="#92400e", label="Unique Key", peripheries=2];
+        L_fk     [shape=ellipse,  style="filled,dashed", fillcolor="#fff8dc", color="#92400e", label=<<I>Foreign Key</I>>];
+
+        L_entity -- L_rel  [style=invis];
+        L_rel    -- L_attr [style=invis];
+        L_attr   -- L_pk   [style=invis];
+        L_pk     -- L_uk   [style=invis];
+        L_uk     -- L_fk   [style=invis];
+    }
+}

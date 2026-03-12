@@ -1,0 +1,61 @@
+---
+title: Bug Bounty Program Management System — Entity Relationship Diagram
+---
+erDiagram
+    USERS ||--o| COMPANIES   : "is a (1:1)"
+    USERS ||--o| HACKERS     : "is a (1:1)"
+    COMPANIES ||--o{ PROGRAMS    : "creates (1:M)"
+    PROGRAMS  ||--o{ SUBMISSIONS : "receives (1:M)"
+    HACKERS   ||--o{ SUBMISSIONS : "files (1:M)"
+    SUBMISSIONS ||--o| REWARDS   : "pays out (1:1)"
+
+    USERS {
+        NUMBER user_id PK "IDENTITY auto-increment"
+        VARCHAR2_255 name "NOT NULL"
+        VARCHAR2_255 email UK "NOT NULL, UNIQUE"
+        VARCHAR2_255 password "NOT NULL, plaintext"
+        VARCHAR2_20 role "CHECK in Admin Company Hacker"
+    }
+
+    COMPANIES {
+        NUMBER company_id PK "IDENTITY"
+        NUMBER user_id FK "to USERS, ON DELETE CASCADE"
+        VARCHAR2_255 company_name "NOT NULL"
+        VARCHAR2_100 industry "nullable, e.g. Tech Finance"
+        VARCHAR2_255 contact_email "nullable, separate from login"
+    }
+
+    HACKERS {
+        NUMBER hacker_id PK "IDENTITY"
+        NUMBER user_id FK "to USERS, ON DELETE CASCADE"
+        NUMBER reputation_points "DEFAULT 0, plus 50 per Approved"
+    }
+
+    PROGRAMS {
+        NUMBER program_id PK "IDENTITY"
+        NUMBER company_id FK "to COMPANIES, ON DELETE CASCADE"
+        VARCHAR2_255 title "NOT NULL"
+        CLOB description "long text up to 4GB"
+        VARCHAR2_100 reward_range "free text, e.g. 500-2000"
+        DATE start_date "nullable"
+        DATE end_date "nullable"
+    }
+
+    SUBMISSIONS {
+        NUMBER submission_id PK "IDENTITY"
+        NUMBER program_id FK "to PROGRAMS, ON DELETE CASCADE"
+        NUMBER hacker_id FK "to HACKERS, ON DELETE CASCADE"
+        VARCHAR2_100 vulnerability_type "NOT NULL, XSS SQLi RCE etc"
+        VARCHAR2_20 severity "CHECK Low Medium High Critical"
+        CLOB description "the writeup"
+        DATE submission_date "when filed"
+        VARCHAR2_20 status "DEFAULT Pending, CHECK Pending Approved Rejected"
+    }
+
+    REWARDS {
+        NUMBER reward_id PK "IDENTITY"
+        NUMBER submission_id FK "to SUBMISSIONS, ON DELETE CASCADE"
+        NUMBER_10_2 amount "NOT NULL, fixed precision currency"
+        VARCHAR2_20 payment_status "DEFAULT Pending, CHECK Pending Paid"
+        DATE payment_date "nullable, set when Paid"
+    }
